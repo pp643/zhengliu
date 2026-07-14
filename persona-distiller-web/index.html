@@ -1,0 +1,1807 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🧬 人格蒸馏器 — 将真实人物蒸馏为数字生命</title>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<style>
+/* ===== CSS Variables ===== */
+:root {
+  --bg: #0a0a14;
+  --bg-card: #12122a;
+  --bg-card-hover: #1a1a3a;
+  --bg-input: #0d0d24;
+  --border: #2a2a4a;
+  --border-focus: #00d4aa;
+  --text: #e0e0f0;
+  --text-secondary: #8888aa;
+  --text-muted: #555577;
+  --accent: #00d4aa;
+  --accent-glow: rgba(0,212,170,0.15);
+  --danger: #ff5e7a;
+  --warning: #ffb74d;
+  --success: #4cdf80;
+  --radius: 12px;
+  --radius-sm: 8px;
+  --shadow: 0 4px 32px rgba(0,0,0,0.4);
+  --transition: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-mono: 'Cascadia Code', 'Fira Code', 'JetBrains Mono', monospace;
+}
+
+[data-theme="light"] {
+  --bg: #f5f5fa;
+  --bg-card: #ffffff;
+  --bg-card-hover: #fafafe;
+  --bg-input: #f0f0f8;
+  --border: #d0d0e0;
+  --border-focus: #008866;
+  --text: #1a1a2e;
+  --text-secondary: #555577;
+  --text-muted: #9999bb;
+  --accent: #008866;
+  --accent-glow: rgba(0,136,102,0.1);
+  --shadow: 0 4px 24px rgba(0,0,0,0.08);
+}
+
+/* ===== Reset & Base ===== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+  min-height: 100vh;
+  transition: background var(--transition), color var(--transition);
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 0%, var(--accent-glow) 0%, transparent 70%),
+              radial-gradient(ellipse at 80% 100%, rgba(100,100,255,0.06) 0%, transparent 50%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ===== Layout ===== */
+.container {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 24px 20px 80px;
+  position: relative;
+  z-index: 1;
+}
+
+/* ===== Header ===== */
+.header {
+  text-align: center;
+  padding: 40px 0 32px;
+}
+
+.header .logo {
+  font-size: 48px;
+  display: block;
+  margin-bottom: 8px;
+  animation: float 3s ease-in-out infinite;
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+.header h1 {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  background: linear-gradient(135deg, var(--accent), #6ec6ff);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.header .subtitle {
+  color: var(--text-secondary);
+  font-size: 14px;
+  margin-top: 4px;
+}
+
+/* Theme toggle */
+.theme-toggle {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 100;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text);
+  cursor: pointer;
+  font-size: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all var(--transition);
+}
+
+.theme-toggle:hover {
+  border-color: var(--accent);
+  box-shadow: 0 0 16px var(--accent-glow);
+}
+
+/* ===== Cards ===== */
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  margin-bottom: 16px;
+  transition: all var(--transition);
+  position: relative;
+  overflow: hidden;
+}
+
+.card:hover {
+  border-color: color-mix(in srgb, var(--border) 70%, var(--accent) 30%);
+}
+
+.card.filled {
+  border-color: var(--success);
+}
+
+.card-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.card-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.card-icon.name { background: rgba(0,212,170,0.12); }
+.card-icon.basic { background: rgba(110,198,255,0.12); }
+.card-icon.works { background: rgba(255,183,77,0.12); }
+.card-icon.exp { background: rgba(76,223,128,0.12); }
+.card-icon.eval { background: rgba(200,140,255,0.12); }
+
+.card-title {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.card-badge {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 20px;
+  font-weight: 500;
+  margin-left: auto;
+}
+
+.card-badge.empty {
+  background: rgba(255,255,255,0.05);
+  color: var(--text-muted);
+}
+
+.card-badge.filled {
+  background: rgba(76,223,128,0.12);
+  color: var(--success);
+}
+
+/* ===== Form Elements ===== */
+label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 6px;
+}
+
+input[type="text"],
+input[type="date"],
+textarea {
+  width: 100%;
+  padding: 10px 14px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 14px;
+  transition: all var(--transition);
+  resize: vertical;
+}
+
+input:focus, textarea:focus {
+  outline: none;
+  border-color: var(--border-focus);
+  box-shadow: 0 0 0 3px var(--accent-glow);
+}
+
+textarea {
+  min-height: 100px;
+  line-height: 1.5;
+}
+
+.input-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.input-group { flex: 1; }
+
+/* ===== File Upload ===== */
+.file-upload-zone {
+  border: 2px dashed var(--border);
+  border-radius: var(--radius-sm);
+  padding: 20px;
+  text-align: center;
+  cursor: pointer;
+  transition: all var(--transition);
+  margin-top: 8px;
+  position: relative;
+}
+
+.file-upload-zone:hover,
+.file-upload-zone.drag-over {
+  border-color: var(--accent);
+  background: var(--accent-glow);
+}
+
+.file-upload-zone .upload-icon {
+  font-size: 28px;
+  display: block;
+  margin-bottom: 6px;
+}
+
+.file-upload-zone .upload-text {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.file-upload-zone .upload-hint {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.file-upload-zone input[type="file"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* File list */
+.file-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.file-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  font-size: 12px;
+  animation: chipIn 0.3s ease;
+}
+
+@keyframes chipIn {
+  from { opacity: 0; transform: scale(0.9); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.file-chip .chip-icon { font-size: 14px; }
+.file-chip .chip-name { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-chip .chip-remove {
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1;
+  transition: color var(--transition);
+}
+.file-chip .chip-remove:hover { color: var(--danger); }
+
+.file-chip.image { border-color: rgba(110,198,255,0.3); }
+.file-chip.video { border-color: rgba(255,183,77,0.3); }
+.file-chip.text { border-color: rgba(76,223,128,0.3); }
+
+/* ===== Submit Button ===== */
+.submit-section {
+  text-align: center;
+  margin: 32px 0;
+}
+
+.btn-distill {
+  padding: 16px 48px;
+  font-size: 17px;
+  font-weight: 700;
+  font-family: var(--font);
+  color: #000;
+  background: var(--accent);
+  border: none;
+  border-radius: 50px;
+  cursor: pointer;
+  transition: all var(--transition);
+  position: relative;
+  overflow: hidden;
+  letter-spacing: 0.02em;
+}
+
+.btn-distill:hover:not(:disabled) {
+  box-shadow: 0 0 40px var(--accent-glow);
+  transform: translateY(-2px);
+}
+
+.btn-distill:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.btn-distill:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.btn-distill .spinner {
+  display: none;
+  width: 20px;
+  height: 20px;
+  border: 2px solid transparent;
+  border-top-color: #000;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin-right: 10px;
+}
+
+.btn-distill.loading .spinner { display: inline-block; }
+.btn-distill.loading .btn-text { display: none; }
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.validation-hint {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 8px;
+}
+
+.validation-hint.error {
+  color: var(--danger);
+}
+
+/* ===== Progress ===== */
+.progress-section {
+  display: none;
+  text-align: center;
+  padding: 32px 0;
+}
+
+.progress-section.active { display: block; }
+
+.progress-stages {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.progress-stage {
+  padding: 8px 16px;
+  border-radius: 20px;
+  font-size: 12px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  transition: all var(--transition);
+}
+
+.progress-stage.active {
+  border-color: var(--accent);
+  color: var(--accent);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+.progress-stage.done {
+  border-color: var(--success);
+  color: var(--success);
+}
+
+@keyframes pulse {
+  0%, 100% { box-shadow: 0 0 0 0 var(--accent-glow); }
+  50% { box-shadow: 0 0 16px 4px var(--accent-glow); }
+}
+
+.streaming-text {
+  margin-top: 20px;
+  padding: 16px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-secondary);
+  white-space: pre-wrap;
+  text-align: left;
+  max-height: 200px;
+  overflow-y: auto;
+  display: none;
+}
+
+.streaming-text.active { display: block; }
+
+/* ===== Results ===== */
+.results-section {
+  display: none;
+  margin-top: 32px;
+}
+
+.results-section.active { display: block; }
+
+.result-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.result-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(0,0,0,0.15);
+}
+
+.result-title {
+  font-weight: 700;
+  font-size: 16px;
+}
+
+.result-badges {
+  display: flex;
+  gap: 8px;
+}
+
+.result-badge {
+  font-size: 11px;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-weight: 600;
+}
+
+.result-badge.confidence-high {
+  background: rgba(76,223,128,0.15);
+  color: var(--success);
+}
+
+.result-badge.confidence-medium {
+  background: rgba(255,183,77,0.15);
+  color: var(--warning);
+}
+
+.result-badge.confidence-low {
+  background: rgba(255,94,122,0.15);
+  color: var(--danger);
+}
+
+.result-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.btn-action {
+  padding: 8px 16px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  font-family: var(--font);
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text);
+  transition: all var(--transition);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.btn-action:hover {
+  border-color: var(--accent);
+  background: var(--accent-glow);
+}
+
+.result-body {
+  padding: 32px;
+  line-height: 1.8;
+}
+
+.result-body h1 { font-size: 24px; margin-bottom: 8px; }
+.result-body h2 {
+  font-size: 18px;
+  margin-top: 28px;
+  margin-bottom: 12px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+  color: var(--accent);
+}
+.result-body h3 { font-size: 15px; margin-top: 20px; margin-bottom: 8px; }
+.result-body p { margin-bottom: 10px; }
+.result-body ul, .result-body ol { margin: 8px 0; padding-left: 20px; }
+.result-body li { margin-bottom: 4px; }
+.result-body blockquote {
+  border-left: 3px solid var(--accent);
+  padding: 8px 16px;
+  margin: 12px 0;
+  background: var(--accent-glow);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  color: var(--text-secondary);
+  font-style: italic;
+}
+.result-body code {
+  background: var(--bg-input);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+}
+.result-body pre {
+  background: var(--bg-input);
+  padding: 16px;
+  border-radius: var(--radius-sm);
+  overflow-x: auto;
+  margin: 12px 0;
+}
+.result-body table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 12px 0;
+}
+.result-body th, .result-body td {
+  padding: 8px 12px;
+  text-align: left;
+  border: 1px solid var(--border);
+}
+.result-body th { background: var(--bg-input); font-weight: 600; }
+.result-body hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+.result-body strong { color: var(--accent); }
+
+/* ===== History ===== */
+.history-section {
+  margin-top: 32px;
+}
+
+.history-section h2 {
+  font-size: 18px;
+  margin-bottom: 16px;
+  color: var(--text-secondary);
+}
+
+.history-list {
+  display: grid;
+  gap: 12px;
+}
+
+.history-item {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 20px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all var(--transition);
+}
+
+.history-item:hover {
+  border-color: var(--accent);
+}
+
+.history-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--accent-glow);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.history-info {
+  flex: 1;
+}
+
+.history-name {
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.history-meta {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.history-delete {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 16px;
+  padding: 4px;
+  transition: color var(--transition);
+}
+
+.history-delete:hover { color: var(--danger); }
+
+/* ===== Toast ===== */
+.toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%) translateY(100px);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  padding: 12px 24px;
+  border-radius: 30px;
+  font-size: 13px;
+  font-weight: 600;
+  z-index: 200;
+  transition: transform 0.3s ease;
+  box-shadow: var(--shadow);
+}
+
+.toast.show {
+  transform: translateX(-50%) translateY(0);
+}
+
+.toast.success { border-color: var(--success); color: var(--success); }
+.toast.error { border-color: var(--danger); color: var(--danger); }
+
+/* ===== Responsive ===== */
+@media (max-width: 640px) {
+  .container { padding: 12px; }
+  .header { padding: 24px 0 20px; }
+  .header h1 { font-size: 22px; }
+  .card { padding: 16px; }
+  .input-row { grid-template-columns: 1fr; }
+  .result-body { padding: 20px; }
+  .result-header { flex-wrap: wrap; gap: 10px; }
+  .btn-distill { width: 100%; }
+}
+
+/* ===== Empty state ===== */
+.empty-history {
+  text-align: center;
+  padding: 32px;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+/* ===== API Key Section ===== */
+.api-key-section {
+  margin-bottom: 16px;
+}
+
+.api-key-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  padding: 6px 12px;
+  border-radius: 20px;
+  border: 1px solid transparent;
+  transition: all var(--transition);
+}
+
+.api-key-toggle:hover {
+  border-color: var(--border);
+}
+
+.api-key-row {
+  display: none;
+  margin-top: 10px;
+  gap: 10px;
+}
+
+.api-key-row.open {
+  display: flex;
+}
+
+.api-key-row input {
+  flex: 1;
+}
+
+.btn-save-key {
+  padding: 10px 20px;
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: #000;
+  border: none;
+  font-weight: 600;
+  font-family: var(--font);
+  cursor: pointer;
+  font-size: 13px;
+  white-space: nowrap;
+}
+</style>
+</head>
+<body>
+
+<!-- Theme Toggle -->
+<button class="theme-toggle" id="themeToggle" title="切换亮色/暗色主题">🌙</button>
+
+<div class="container">
+  <!-- Header -->
+  <header class="header">
+    <span class="logo">🧬</span>
+    <h1>人格蒸馏器</h1>
+    <p class="subtitle">输入一个人的碎片信息，将其蒸馏为完整的数字生命</p>
+  </header>
+
+  <!-- API Key Section -->
+  <div class="api-key-section">
+    <span class="api-key-toggle" id="apiKeyToggle">⚙️ API 设置 ▾</span>
+    <div class="api-key-row" id="apiKeyRow">
+      <input type="text" id="apiKeyInput" placeholder="输入 API Key（DeepSeek Anthropic 兼容端点）">
+      <button class="btn-save-key" id="btnSaveKey">保存</button>
+    </div>
+  </div>
+
+  <!-- Form -->
+  <form id="distillForm" autocomplete="off">
+
+    <!-- 姓名 -->
+    <div class="card" id="cardName">
+      <div class="card-header">
+        <div class="card-icon name">👤</div>
+        <span class="card-title">姓名</span>
+        <span class="card-badge empty" id="badgeName">未填写</span>
+      </div>
+      <input type="text" id="inputName" placeholder="输入姓名（作为数字生命的标识，可用代号）">
+    </div>
+
+    <!-- 基本信息 -->
+    <div class="card" id="cardBasic">
+      <div class="card-header">
+        <div class="card-icon basic">🔮</div>
+        <span class="card-title">基本信息</span>
+        <span class="card-badge empty" id="badgeBasic">未填写</span>
+      </div>
+      <div class="input-row">
+        <div class="input-group">
+          <label>星座</label>
+          <input type="text" id="inputZodiac" placeholder="如：天蝎座">
+        </div>
+        <div class="input-group">
+          <label>MBTI</label>
+          <input type="text" id="inputMbti" placeholder="如：INFP">
+        </div>
+        <div class="input-group">
+          <label>出生日期</label>
+          <input type="date" id="inputBirth">
+        </div>
+        <div class="input-group">
+          <label>其他（性别/年龄/职业等）</label>
+          <input type="text" id="inputOtherBasic" placeholder="自由描述">
+        </div>
+      </div>
+      <div class="file-upload-zone" id="uploadBasic">
+        <span class="upload-icon">📎</span>
+        <p class="upload-text">拖拽或点击上传文件</p>
+        <p class="upload-hint">支持图片（.jpg .png）和文本文件（.txt .md）</p>
+        <input type="file" id="fileBasic" multiple accept="image/*,.txt,.md,.json">
+      </div>
+      <div class="file-list" id="fileListBasic"></div>
+    </div>
+
+    <!-- 作品 -->
+    <div class="card" id="cardWorks">
+      <div class="card-header">
+        <div class="card-icon works">🎨</div>
+        <span class="card-title">作品</span>
+        <span class="card-badge empty" id="badgeWorks">未填写</span>
+      </div>
+      <textarea id="inputWorks" placeholder="描述该人物的作品：诗集、小说、代码项目、音乐、画作……&#10;可以包含作品名称、主题、风格、创作背景等。"></textarea>
+      <div class="file-upload-zone" id="uploadWorks">
+        <span class="upload-icon">📎</span>
+        <p class="upload-text">上传作品文件</p>
+        <p class="upload-hint">支持图片、视频（.mp4 .mov .webm）、文本文件（.txt .md）</p>
+        <input type="file" id="fileWorks" multiple accept="image/*,video/*,.txt,.md,.json">
+      </div>
+      <div class="file-list" id="fileListWorks"></div>
+    </div>
+
+    <!-- 经历 -->
+    <div class="card" id="cardExp">
+      <div class="card-header">
+        <div class="card-icon exp">📜</div>
+        <span class="card-title">经历</span>
+        <span class="card-badge empty" id="badgeExp">未填写</span>
+      </div>
+      <textarea id="inputExp" placeholder="描述该人物的关键经历：童年、教育、职业转折、重要事件……&#10;这些经历如何塑造了 ta 的人格？"></textarea>
+      <div class="file-upload-zone" id="uploadExp">
+        <span class="upload-icon">📎</span>
+        <p class="upload-text">上传相关文件（简历、传记片段等）</p>
+        <p class="upload-hint">支持图片和文本文件</p>
+        <input type="file" id="fileExp" multiple accept="image/*,.txt,.md,.json">
+      </div>
+      <div class="file-list" id="fileListExp"></div>
+    </div>
+
+    <!-- 他人评价 -->
+    <div class="card" id="cardEval">
+      <div class="card-header">
+        <div class="card-icon eval">💬</div>
+        <span class="card-title">他人评价</span>
+        <span class="card-badge empty" id="badgeEval">未填写</span>
+      </div>
+      <textarea id="inputEval" placeholder="朋友、同事、家人如何评价这个人？&#10;可以引用原话，或概括性的描述。&#10;比如："朋友说 ta 太敏感，像没有皮肤的动物""></textarea>
+      <div class="file-upload-zone" id="uploadEval">
+        <span class="upload-icon">📎</span>
+        <p class="upload-text">上传截图或文件</p>
+        <p class="upload-hint">支持图片和文本文件</p>
+        <input type="file" id="fileEval" multiple accept="image/*,.txt,.md,.json">
+      </div>
+      <div class="file-list" id="fileListEval"></div>
+    </div>
+
+    <!-- Submit -->
+    <div class="submit-section">
+      <button type="submit" class="btn-distill" id="btnDistill">
+        <span class="spinner"></span>
+        <span class="btn-text">⚡ 开始蒸馏</span>
+      </button>
+      <p class="validation-hint" id="validationHint">至少填写一个非姓名维度的信息</p>
+    </div>
+  </form>
+
+  <!-- Progress -->
+  <div class="progress-section" id="progressSection">
+    <div class="progress-stages">
+      <span class="progress-stage" id="stage1">① 收集信息</span>
+      <span class="progress-stage" id="stage2">② 分析维度</span>
+      <span class="progress-stage" id="stage3">③ 交叉推断</span>
+      <span class="progress-stage" id="stage4">④ 人格合成</span>
+    </div>
+    <div class="streaming-text" id="streamingText"></div>
+  </div>
+
+  <!-- Results -->
+  <div class="results-section" id="resultsSection">
+    <div class="result-card">
+      <div class="result-header">
+        <span class="result-title" id="resultTitle">数字人格</span>
+        <div class="result-badges" id="resultBadges"></div>
+        <div class="result-actions">
+          <button class="btn-action" id="btnDownload">📥 下载 .md</button>
+          <button class="btn-action" id="btnCopy">📋 复制全文</button>
+          <button class="btn-action" id="btnNew">🔄 重新蒸馏</button>
+        </div>
+      </div>
+      <div class="result-body" id="resultBody"></div>
+    </div>
+  </div>
+
+  <!-- History -->
+  <div class="history-section" id="historySection">
+    <h2>📚 蒸馏历史</h2>
+    <div class="history-list" id="historyList">
+      <div class="empty-history">暂无蒸馏记录</div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+// ============================================================
+// 人格蒸馏器 — 核心 JS
+// ============================================================
+
+// ---- Config ----
+const API_CONFIG = {
+  baseUrl: 'https://api.deepseek.com/anthropic/v1/messages',
+  model: 'deepseek-v4-pro',
+  maxTokens: 8192,
+};
+
+// ---- State ----
+const state = {
+  apiKey: '',
+  files: { basic: [], works: [], exp: [], eval: [] },
+  distilling: false,
+  resultMarkdown: '',
+  resultName: '',
+};
+
+// ---- DOM refs ----
+const $ = (sel) => document.querySelector(sel);
+const $$ = (sel) => document.querySelectorAll(sel);
+
+// ---- Init ----
+function init() {
+  loadApiKey();
+  loadTheme();
+  loadHistory();
+  bindForm();
+  bindFileZones();
+  bindActions();
+  updateAllBadges();
+  updateSubmitState();
+}
+
+// ---- Theme ----
+function loadTheme() {
+  const saved = localStorage.getItem('distiller-theme') || 'dark';
+  document.documentElement.setAttribute('data-theme', saved);
+  updateThemeIcon(saved);
+}
+
+function toggleTheme() {
+  const current = document.documentElement.getAttribute('data-theme');
+  const next = current === 'light' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('distiller-theme', next);
+  updateThemeIcon(next);
+}
+
+function updateThemeIcon(theme) {
+  $('#themeToggle').textContent = theme === 'light' ? '🌙' : '☀️';
+}
+
+$('#themeToggle').addEventListener('click', toggleTheme);
+
+// ---- API Key ----
+function loadApiKey() {
+  const saved = localStorage.getItem('distiller-api-key');
+  if (saved) {
+    state.apiKey = saved;
+    $('#apiKeyInput').value = saved.substring(0, 15) + '...';
+  }
+}
+
+$('#apiKeyToggle').addEventListener('click', () => {
+  $('#apiKeyRow').classList.toggle('open');
+});
+
+$('#btnSaveKey').addEventListener('click', () => {
+  const key = $('#apiKeyInput').value.trim();
+  if (key) {
+    state.apiKey = key;
+    localStorage.setItem('distiller-api-key', key);
+    $('#apiKeyInput').value = key.substring(0, 15) + '...';
+    $('#apiKeyRow').classList.remove('open');
+    showToast('API Key 已保存', 'success');
+  }
+});
+
+// ---- File Handling ----
+function bindFileZones() {
+  const zones = [
+    { zoneId: 'uploadBasic', fileId: 'fileBasic', listId: 'fileListBasic', section: 'basic' },
+    { zoneId: 'uploadWorks', fileId: 'fileWorks', listId: 'fileListWorks', section: 'works' },
+    { zoneId: 'uploadExp', fileId: 'fileExp', listId: 'fileListExp', section: 'exp' },
+    { zoneId: 'uploadEval', fileId: 'fileEval', listId: 'fileListEval', section: 'eval' },
+  ];
+
+  zones.forEach(({ zoneId, fileId, listId, section }) => {
+    const zone = $(`#${zoneId}`);
+    const input = $(`#${fileId}`);
+
+    // Click
+    zone.addEventListener('click', (e) => {
+      if (e.target !== input) input.click();
+    });
+
+    // File selected
+    input.addEventListener('change', () => {
+      handleFiles(input.files, section);
+      input.value = '';
+    });
+
+    // Drag events
+    zone.addEventListener('dragover', (e) => { e.preventDefault(); zone.classList.add('drag-over'); });
+    zone.addEventListener('dragleave', () => { zone.classList.remove('drag-over'); });
+    zone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      zone.classList.remove('drag-over');
+      handleFiles(e.dataTransfer.files, section);
+    });
+  });
+}
+
+async function handleFiles(fileList, section) {
+  for (const file of fileList) {
+    const entry = { file, type: getFileType(file), processed: false, data: null };
+    state.files[section].push(entry);
+    addFileChip(entry, section);
+
+    // Process file
+    if (entry.type === 'text') {
+      const text = await readTextFile(file);
+      entry.data = text;
+      entry.processed = true;
+      // Auto-fill text into the corresponding textarea
+      fillTextContent(section, text, file.name);
+    } else if (entry.type === 'image') {
+      const base64 = await readImageFile(file);
+      entry.data = base64;
+      entry.processed = true;
+    } else if (entry.type === 'video') {
+      const frame = await extractVideoFrame(file);
+      if (frame) {
+        entry.data = frame;
+        entry.processed = true;
+      }
+    }
+    updateChipStatus(entry, section);
+    updateSectionBadge(section);
+    updateSubmitState();
+  }
+}
+
+function getFileType(file) {
+  const ext = file.name.split('.').pop().toLowerCase();
+  if (['txt', 'md', 'json'].includes(ext)) return 'text';
+  if (['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp'].includes(ext)) return 'image';
+  if (['mp4', 'mov', 'webm', 'avi', 'mkv'].includes(ext)) return 'video';
+  if (file.type.startsWith('text/')) return 'text';
+  if (file.type.startsWith('image/')) return 'image';
+  if (file.type.startsWith('video/')) return 'video';
+  return 'unknown';
+}
+
+function readTextFile(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsText(file, 'UTF-8');
+  });
+}
+
+function readImageFile(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+function extractVideoFrame(file) {
+  return new Promise((resolve) => {
+    const video = document.createElement('video');
+    video.preload = 'metadata';
+    video.muted = true;
+    video.playsInline = true;
+
+    const url = URL.createObjectURL(file);
+
+    video.onloadedmetadata = () => {
+      video.currentTime = Math.min(1, video.duration / 2 || 1);
+    };
+
+    video.onseeked = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.min(video.videoWidth, 640);
+      canvas.height = Math.min(video.videoHeight, 360);
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+      URL.revokeObjectURL(url);
+      resolve({
+        frame: dataUrl,
+        duration: video.duration,
+        filename: file.name,
+      });
+    };
+
+    video.onerror = () => {
+      URL.revokeObjectURL(url);
+      resolve(null);
+    };
+
+    video.src = url;
+  });
+}
+
+function fillTextContent(section, text, filename) {
+  const mapping = {
+    works: 'inputWorks',
+    exp: 'inputExp',
+    eval: 'inputEval',
+  };
+  const targetId = mapping[section];
+  if (!targetId) return;
+
+  const textarea = $(`#${targetId}`);
+  const header = `[文件: ${filename}]\n${text}\n`;
+  if (textarea.value) {
+    textarea.value += '\n\n' + header;
+  } else {
+    textarea.value = header;
+  }
+  // Trigger input event for badge update
+  textarea.dispatchEvent(new Event('input'));
+}
+
+// ---- File Chips ----
+function addFileChip(entry, section) {
+  const list = $(`#fileList${capitalize(section)}`);
+  const chip = document.createElement('span');
+  chip.className = `file-chip ${entry.type}`;
+  chip.dataset.section = section;
+  chip.dataset.index = state.files[section].length - 1;
+  chip.innerHTML = `
+    <span class="chip-icon">${fileIcon(entry.type)}</span>
+    <span class="chip-name">${escapeHtml(entry.file.name)}</span>
+    <span class="chip-status">${entry.processed ? '✓' : '⏳'}</span>
+    <span class="chip-remove">×</span>
+  `;
+  chip.querySelector('.chip-remove').addEventListener('click', (e) => {
+    e.stopPropagation();
+    removeFile(section, parseInt(chip.dataset.index));
+  });
+  list.appendChild(chip);
+}
+
+function updateChipStatus(entry, section) {
+  const chips = $$(`#fileList${capitalize(section)} .file-chip`);
+  const chip = [...chips].find(c => parseInt(c.dataset.index) === state.files[section].indexOf(entry));
+  if (chip) {
+    const statusEl = chip.querySelector('.chip-status');
+    if (statusEl) statusEl.textContent = entry.processed ? '✓' : '⚠️';
+  }
+}
+
+function removeFile(section, index) {
+  state.files[section].splice(index, 1);
+  renderFileChips(section);
+  updateSectionBadge(section);
+  updateSubmitState();
+}
+
+function renderFileChips(section) {
+  const list = $(`#fileList${capitalize(section)}`);
+  list.innerHTML = '';
+  state.files[section].forEach((entry, i) => {
+    entry._idx = i; // temp index
+    addFileChip(entry, section);
+  });
+}
+
+function fileIcon(type) {
+  const icons = { image: '🖼️', video: '🎬', text: '📄', unknown: '📎' };
+  return icons[type] || icons.unknown;
+}
+
+function capitalize(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+function escapeHtml(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+// ---- Form Binding & Validation ----
+function bindForm() {
+  // Track changes on all inputs
+  const textInputs = ['inputName', 'inputZodiac', 'inputMbti', 'inputBirth', 'inputOtherBasic',
+                       'inputWorks', 'inputExp', 'inputEval'];
+  textInputs.forEach(id => {
+    const el = $(`#${id}`);
+    if (!el) return;
+    el.addEventListener('input', () => {
+      updateSectionBadge(getSectionForInput(id));
+      updateSubmitState();
+    });
+  });
+
+  $('#distillForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (validate()) startDistillation();
+  });
+}
+
+function getSectionForInput(inputId) {
+  if (['inputName'].includes(inputId)) return 'name';
+  if (['inputZodiac', 'inputMbti', 'inputBirth', 'inputOtherBasic'].includes(inputId)) return 'basic';
+  if (['inputWorks'].includes(inputId)) return 'works';
+  if (['inputExp'].includes(inputId)) return 'exp';
+  if (['inputEval'].includes(inputId)) return 'eval';
+}
+
+function hasSectionContent(section) {
+  // Check text inputs
+  const inputMap = {
+    name: ['inputName'],
+    basic: ['inputZodiac', 'inputMbti', 'inputBirth', 'inputOtherBasic'],
+    works: ['inputWorks'],
+    exp: ['inputExp'],
+    eval: ['inputEval'],
+  };
+
+  const inputs = inputMap[section] || [];
+  const hasText = inputs.some(id => {
+    const el = $(`#${id}`);
+    return el && el.value.trim().length > 0;
+  });
+
+  // Check files
+  const hasFiles = (state.files[section] || []).length > 0;
+
+  return hasText || hasFiles;
+}
+
+function updateSectionBadge(section) {
+  const filled = hasSectionContent(section);
+  const badge = $(`#badge${capitalize(section)}`);
+  const card = $(`#card${capitalize(section)}`);
+  if (!badge || !card) return;
+
+  if (filled) {
+    badge.textContent = '✓ 已填写';
+    badge.className = 'card-badge filled';
+    card.classList.add('filled');
+  } else {
+    badge.textContent = '未填写';
+    badge.className = 'card-badge empty';
+    card.classList.remove('filled');
+  }
+}
+
+function updateAllBadges() {
+  ['name', 'basic', 'works', 'exp', 'eval'].forEach(updateSectionBadge);
+}
+
+function updateSubmitState() {
+  const hasAnyNonName = ['basic', 'works', 'exp', 'eval'].some(s => hasSectionContent(s));
+  const btn = $('#btnDistill');
+  const hint = $('#validationHint');
+
+  btn.disabled = !hasAnyNonName || state.distilling;
+  hint.className = 'validation-hint' + (hasAnyNonName || state.distilling ? '' : ' error');
+  hint.textContent = hasAnyNonName ? '点击按钮开始人格蒸馏' : '请至少填写一个非姓名维度的信息';
+}
+
+function validate() {
+  if (state.distilling) return false;
+
+  if (!state.apiKey) {
+    showToast('请先在顶部设置 API Key', 'error');
+    $('#apiKeyRow').classList.add('open');
+    $('#apiKeyInput').focus();
+    return false;
+  }
+
+  const hasAny = ['basic', 'works', 'exp', 'eval'].some(s => hasSectionContent(s));
+  if (!hasAny) {
+    showToast('请至少填写一个非姓名维度的信息', 'error');
+    return false;
+  }
+
+  return true;
+}
+
+// ---- Prompt Building ----
+function buildUserPrompt() {
+  const name = $('#inputName').value.trim() || '未具名';
+  const parts = [`姓名：${name}`];
+
+  // Basic info
+  const zodiac = $('#inputZodiac').value.trim();
+  const mbti = $('#inputMbti').value.trim();
+  const birth = $('#inputBirth').value;
+  const other = $('#inputOtherBasic').value.trim();
+  if (zodiac || mbti || birth || other || state.files.basic.length > 0) {
+    const basics = [];
+    if (zodiac) basics.push(`星座：${zodiac}`);
+    if (mbti) basics.push(`MBTI：${mbti}`);
+    if (birth) basics.push(`出生日期：${birth}`);
+    if (other) basics.push(`其他信息：${other}`);
+    parts.push(`\n基本信息：\n${basics.join('\n')}`);
+  }
+
+  // Works
+  const worksText = $('#inputWorks').value.trim();
+  if (worksText || state.files.works.length > 0) {
+    let works = worksText || '';
+    state.files.works.filter(f => f.type === 'text' && f.processed).forEach(f => {
+      works += `\n\n[文件内容: ${f.file.name}]\n${f.data}`;
+    });
+    parts.push(`\n作品：\n${works}`);
+  }
+
+  // Experiences
+  const expText = $('#inputExp').value.trim();
+  if (expText || state.files.exp.length > 0) {
+    let exp = expText || '';
+    state.files.exp.filter(f => f.type === 'text' && f.processed).forEach(f => {
+      exp += `\n\n[文件内容: ${f.file.name}]\n${f.data}`;
+    });
+    parts.push(`\n经历：\n${exp}`);
+  }
+
+  // Evaluations
+  const evalText = $('#inputEval').value.trim();
+  if (evalText || state.files.eval.length > 0) {
+    let evals = evalText || '';
+    state.files.eval.filter(f => f.type === 'text' && f.processed).forEach(f => {
+      evals += `\n\n[文件内容: ${f.file.name}]\n${f.data}`;
+    });
+    parts.push(`\n他人评价：\n${evals}`);
+  }
+
+  // Collect all non-text files for vision analysis
+  const visualFiles = [];
+  ['basic', 'works', 'exp', 'eval'].forEach(section => {
+    state.files[section].filter(f => (f.type === 'image' || f.type === 'video') && f.processed).forEach(f => {
+      visualFiles.push({ section, ...f });
+    });
+  });
+
+  return { text: parts.join('\n'), visualFiles, name };
+}
+
+function buildSystemPrompt() {
+  return `你是"人格蒸馏器"——从真实人物的稀疏、碎片化信息出发，进行多维度交叉分析，最终合成一份结构化的数字人格定义文件。
+
+## 领域知识
+
+### 星座原型
+- 火象（白羊/狮子/射手）：直觉驱动·行动导向·理想主义
+- 土象（金牛/处女/摩羯）：感官驱动·务实导向·现实主义
+- 风象（双子/天秤/水瓶）：思维驱动·关系导向·理念主义
+- 水象（巨蟹/天蝎/双鱼）：情感驱动·直觉导向·内省主义
+
+### MBTI 认知功能
+八种功能：Se(外倾感觉-当下体验)、Si(内倾感觉-经验回溯)、Ne(外倾直觉-探索可能)、Ni(内倾直觉-洞察本质)、Te(外倾思维-效率组织)、Ti(内倾思维-逻辑框架)、Fe(外倾情感-群体和谐)、Fi(内倾情感-内在价值)。
+
+16型功能栈与核心特质：
+- INTJ(Ni-Te-Fi-Se) 建筑师：战略远见、独立系统思考
+- INTP(Ti-Ne-Si-Fe) 逻辑学家：精准分析、理论建构
+- ENTJ(Te-Ni-Se-Fi) 指挥官：高效组织、目标驱动
+- ENTP(Ne-Ti-Fe-Si) 辩论家：创新探索、机智善辩
+- INFJ(Ni-Fe-Ti-Se) 提倡者：洞察人性、理想驱动
+- INFP(Fi-Ne-Si-Te) 调停者：深度共情、真实至上
+- ENFJ(Fe-Ni-Se-Ti) 主人公：鼓舞人心、关系导向
+- ENFP(Ne-Fi-Te-Si) 竞选者：热情探索、价值驱动
+- ISTJ(Si-Te-Fi-Ne) 物流师：可靠务实、系统执行
+- ISFJ(Si-Fe-Ti-Ne) 守卫者：默默守护、细致关怀
+- ESTJ(Te-Si-Ne-Fi) 总经理：高效管理、秩序导向
+- ESFJ(Fe-Si-Ne-Ti) 执政官：热心服务、社群维护
+- ISTP(Ti-Se-Ni-Fe) 鉴赏家：冷静分析、动手实践
+- ISFP(Fi-Se-Ni-Te) 探险家：审美敏锐、低调真实
+- ESTP(Se-Ti-Fe-Ni) 企业家：行动迅速、灵活应变
+- ESFP(Se-Fi-Te-Ni) 表演者：感染力强、活在当下
+
+### 处理流程
+1. 逐维度提取特征标签（3-8个/维度）
+2. 交叉推断：多维度指向同一特征→【核心特征】；一维度暗示→⚡推测；互相矛盾→【内在张力】
+3. 合成完整人格画像
+
+### 关键原则
+- ⚡ 标记所有基于模型推断的内容
+- 矛盾留白，不强行调和
+- 不编造具体事实
+- 中文输出
+- 仅姓名无其他维度时无法执行
+
+## 输出格式
+
+请严格按以下 Markdown 格式输出（用中文）：
+
+# {姓名} — 数字人格
+
+## 核心本质
+> 一句话概括精神内核
+
+## 维度来源概览
+（表格：维度 | 提供情况 | 关键信号）
+
+## 认知模型
+### 信息处理
+### 决策逻辑
+### 思维偏好与盲区
+
+## 情感模型
+### 情绪基调
+### 情感表达
+### 压力反应
+
+## 行为模型
+### 日常模式
+### 社交行为
+### 冲突风格
+
+## 沟通风格
+### 语言特征
+### 对话偏好
+
+## 价值体系
+### 核心价值观
+### 动力来源
+### 底线与禁忌
+
+## 关系模式
+### 亲密关系
+### 社交关系
+### 权威关系
+
+## 阴影面
+### 盲点
+### 内在张力
+### 防御机制
+
+## 成长轨迹
+### 已走过的弧线
+### 当前阶段
+### 未来可能
+
+## 记忆锚点
+（3-5个关键锚点）
+
+## 对话模拟指南
+（当模拟此人格对话时的注意事项）
+
+---
+*蒸馏时间: 当前日期 | 提供维度: N个 | 置信度: high/medium/low*
+*⚡ = 基于模型推断，非从原始信息中直接提取*`;
+}
+
+// ---- API Call ----
+async function startDistillation() {
+  if (state.distilling) return;
+  state.distilling = true;
+  state.resultMarkdown = '';
+  state.resultName = '';
+
+  // UI state
+  const btn = $('#btnDistill');
+  btn.classList.add('loading');
+  btn.disabled = true;
+  $('#resultsSection').classList.remove('active');
+  $('#progressSection').classList.add('active');
+  $('#streamingText').classList.add('active');
+  $('#streamingText').textContent = '';
+  resetProgressStages();
+
+  const { text, visualFiles, name } = buildUserPrompt();
+
+  try {
+    // Build messages content
+    const content = [{ type: 'text', text: `请蒸馏以下人物：\n\n${text}` }];
+
+    // Add visual files (max 5 for API limits)
+    for (const vf of visualFiles.slice(0, 5)) {
+      const imageData = vf.type === 'video' ? vf.data.frame : vf.data;
+      if (imageData) {
+        const [header, data] = imageData.split(',');
+        const mediaType = header.match(/image\/(\w+)/)?.[1] || 'jpeg';
+        content.push({
+          type: 'image',
+          source: { type: 'base64', media_type: `image/${mediaType}`, data },
+        });
+      }
+    }
+
+    // Add video metadata
+    const videos = visualFiles.filter(v => v.type === 'video');
+    if (videos.length > 0) {
+      const videoInfo = videos.map(v =>
+        `[视频文件: ${v.data.filename}, 时长: ${Math.round(v.data.duration || 0)}秒]`
+      ).join('\n');
+      content.push({ type: 'text', text: `\n上传视频文件信息：\n${videoInfo}` });
+    }
+
+    // Update progress
+    updateProgress(1);
+
+    const response = await fetch(API_CONFIG.baseUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': state.apiKey,
+        'anthropic-version': '2023-06-01',
+      },
+      body: JSON.stringify({
+        model: API_CONFIG.model,
+        max_tokens: API_CONFIG.maxTokens,
+        system: buildSystemPrompt(),
+        messages: [{ role: 'user', content }],
+        stream: true,
+      }),
+    });
+
+    if (!response.ok) {
+      const errText = await response.text();
+      throw new Error(`API 请求失败 (${response.status}): ${errText}`);
+    }
+
+    updateProgress(2);
+
+    // Stream processing
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    let fullText = '';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop() || '';
+
+      for (const line of lines) {
+        if (!line.startsWith('data: ')) continue;
+        const data = line.slice(6).trim();
+        if (data === '[DONE]') continue;
+
+        try {
+          const json = JSON.parse(data);
+          const delta = json.delta || json.choices?.[0]?.delta;
+          const textChunk = delta?.text || delta?.content?.[0]?.text || '';
+          if (textChunk) {
+            fullText += textChunk;
+            $('#streamingText').textContent = fullText.slice(-500); // show last 500 chars
+            // Update progress based on content
+            if (fullText.includes('## 情感模型')) updateProgress(3);
+            if (fullText.includes('## 阴影面')) updateProgress(4);
+          }
+        } catch {}
+      }
+    }
+
+    state.resultMarkdown = fullText;
+    state.resultName = name;
+
+    updateProgress(4, true);
+    displayResult(fullText, name);
+    saveToHistory(name, fullText);
+
+    showToast(`✅ ${name} 蒸馏完成！`, 'success');
+
+  } catch (err) {
+    console.error('Distillation error:', err);
+    showToast(`蒸馏失败: ${err.message}`, 'error');
+  } finally {
+    state.distilling = false;
+    btn.classList.remove('loading');
+    btn.disabled = false;
+    $('#progressSection').classList.remove('active');
+    updateSubmitState();
+  }
+}
+
+function updateProgress(stage, done = false) {
+  for (let i = 1; i <= 4; i++) {
+    const el = $(`#stage${i}`);
+    if (i < stage) {
+      el.className = 'progress-stage done';
+    } else if (i === stage && !done) {
+      el.className = 'progress-stage active';
+    } else if (i === stage && done) {
+      el.className = 'progress-stage done';
+    } else {
+      el.className = 'progress-stage';
+    }
+  }
+}
+
+function resetProgressStages() {
+  for (let i = 1; i <= 4; i++) {
+    $(`#stage${i}`).className = 'progress-stage';
+  }
+}
+
+// ---- Result Display ----
+function displayResult(markdown, name) {
+  $('#resultsSection').classList.add('active');
+  $('#resultTitle').textContent = `${name} — 数字人格`;
+
+  // Parse confidence from markdown
+  let confidence = 'medium';
+  if (markdown.includes('置信度: high') || markdown.includes('置信度：high')) confidence = 'high';
+  else if (markdown.includes('置信度: low') || markdown.includes('置信度：low')) confidence = 'low';
+
+  const badgesDiv = $('#resultBadges');
+  const confLabel = { high: '高置信度', medium: '中等置信度', low: '低置信度' };
+  badgesDiv.innerHTML = `<span class="result-badge confidence-${confidence}">${confLabel[confidence] || '中等置信度'}</span>`;
+
+  // Render markdown
+  if (typeof marked !== 'undefined') {
+    marked.setOptions({ breaks: true, gfm: true });
+    $('#resultBody').innerHTML = marked.parse(markdown);
+  } else {
+    $('#resultBody').innerHTML = `<pre>${escapeHtml(markdown)}</pre>`;
+  }
+
+  // Scroll to results
+  $('#resultsSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ---- Actions ----
+function bindActions() {
+  $('#btnDownload').addEventListener('click', downloadMarkdown);
+  $('#btnCopy').addEventListener('click', copyMarkdown);
+  $('#btnNew').addEventListener('click', resetForm);
+}
+
+function downloadMarkdown() {
+  if (!state.resultMarkdown) return;
+  const filename = (state.resultName || '未命名') + '_数字人格.md';
+  const blob = new Blob([state.resultMarkdown], { type: 'text/markdown;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('📥 文件已下载', 'success');
+}
+
+function copyMarkdown() {
+  if (!state.resultMarkdown) return;
+  navigator.clipboard.writeText(state.resultMarkdown).then(() => {
+    showToast('📋 已复制到剪贴板', 'success');
+  }).catch(() => {
+    showToast('复制失败，请手动复制', 'error');
+  });
+}
+
+function resetForm() {
+  // Clear text inputs
+  $$('input[type="text"], input[type="date"], textarea').forEach(el => {
+    if (el.id !== 'apiKeyInput') el.value = '';
+  });
+
+  // Clear files
+  state.files = { basic: [], works: [], exp: [], eval: [] };
+  ['Basic', 'Works', 'Exp', 'Eval'].forEach(s => {
+    $(`#fileList${s}`).innerHTML = '';
+    updateSectionBadge(s.toLowerCase());
+  });
+
+  // Reset UI
+  $('#resultsSection').classList.remove('active');
+  $('#progressSection').classList.remove('active');
+  state.resultMarkdown = '';
+  state.resultName = '';
+  updateAllBadges();
+  updateSubmitState();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ---- History ----
+function loadHistory() {
+  try {
+    const raw = localStorage.getItem('distiller-history');
+    const history = raw ? JSON.parse(raw) : [];
+    renderHistory(history);
+  } catch {
+    renderHistory([]);
+  }
+}
+
+function saveToHistory(name, markdown) {
+  try {
+    const raw = localStorage.getItem('distiller-history');
+    const history = raw ? JSON.parse(raw) : [];
+    history.unshift({
+      name,
+      markdown,
+      date: new Date().toISOString(),
+      preview: markdown.split('\n').find(l => l.startsWith('>') && l.length > 5)?.replace('> ', '').slice(0, 60) || '',
+    });
+    // Keep last 5
+    const trimmed = history.slice(0, 5);
+    localStorage.setItem('distiller-history', JSON.stringify(trimmed));
+    renderHistory(trimmed);
+  } catch {}
+}
+
+function renderHistory(history) {
+  const list = $('#historyList');
+  if (!history.length) {
+    list.innerHTML = '<div class="empty-history">暂无蒸馏记录</div>';
+    return;
+  }
+
+  list.innerHTML = history.map((h, i) => `
+    <div class="history-item" data-index="${i}">
+      <div class="history-avatar">🧬</div>
+      <div class="history-info">
+        <div class="history-name">${escapeHtml(h.name)}</div>
+        <div class="history-meta">${formatDate(h.date)} · ${h.preview || '点击查看完整结果'}</div>
+      </div>
+      <button class="history-delete" data-index="${i}" title="删除">🗑️</button>
+    </div>
+  `).join('');
+
+  // Bind click to view
+  list.querySelectorAll('.history-item').forEach(item => {
+    item.addEventListener('click', (e) => {
+      if (e.target.classList.contains('history-delete')) return;
+      const idx = parseInt(item.dataset.index);
+      const record = history[idx];
+      if (record) {
+        state.resultMarkdown = record.markdown;
+        state.resultName = record.name;
+        displayResult(record.markdown, record.name);
+      }
+    });
+  });
+
+  // Bind delete
+  list.querySelectorAll('.history-delete').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const idx = parseInt(btn.dataset.index);
+      deleteHistory(idx);
+    });
+  });
+}
+
+function deleteHistory(index) {
+  try {
+    const raw = localStorage.getItem('distiller-history');
+    const history = raw ? JSON.parse(raw) : [];
+    history.splice(index, 1);
+    localStorage.setItem('distiller-history', JSON.stringify(history));
+    renderHistory(history);
+    showToast('已删除', 'success');
+  } catch {}
+}
+
+function formatDate(iso) {
+  const d = new Date(iso);
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+// ---- Toast ----
+function showToast(message, type) {
+  const toast = $('#toast');
+  toast.textContent = message;
+  toast.className = `toast ${type} show`;
+  clearTimeout(toast._timeout);
+  toast._timeout = setTimeout(() => {
+    toast.classList.remove('show');
+  }, 2500);
+}
+
+// ---- Boot ----
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
